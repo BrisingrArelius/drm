@@ -1,0 +1,438 @@
+
+\documentclass[11pt,a4paper]{article}
+
+% ---------- Packages ----------
+\usepackage[margin=1in]{geometry}
+\usepackage{setspace}
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{threeparttable}
+\usepackage{longtable}
+\usepackage{makecell}
+\usepackage{caption}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  citecolor=black,
+  urlcolor=blue
+}
+
+\sisetup{
+  input-ignore={,}, % ignore thousands separators on input
+  group-separator={,},
+  round-mode=places,
+  round-precision=4,
+  table-number-alignment=center,
+  detect-all
+}
+
+\setlist[itemize]{topsep=2pt,itemsep=2pt}
+\setlist[enumerate]{topsep=2pt,itemsep=2pt}
+
+\raggedbottom % reduce forced whitespace at page bottoms
+\onehalfspacing
+\captionsetup[table]{skip=8pt}
+
+% ---------- Metadata ----------
+\newcommand{\ProjTitle}{To examines the effect of derivative usage on the liquidity of the Indian stock market\\
+Evidence from Indian Software/IT Firms \\ (FY 2019--FY 2025)}
+\newcommand{\CourseName}{Derivatives and Risk Management}
+\newcommand{\InstituteName}{BITS Pilani, K.K. Birla Goa Campus}
+\newcommand{\TeamMemberA}{Tejas Singh Sodhi (Roll No.: 2023A7PS0363G)}
+\newcommand{\TeamMemberB}{Harsh Shah (Roll No.: 2023A8PS0497G)}
+\newcommand{\ReportDate}{\today}
+
+\begin{document}
+
+% ---------- Cover Page ----------
+\begin{titlepage}
+  \thispagestyle{empty}
+  \centering
+  \vspace*{1.5cm}
+  {\LARGE \textbf{\ProjTitle}\par}
+  \vspace{1.1cm}
+  {\large \textbf{Pre-Mid Semester Report (Topic 2)}\par}
+  \vspace{1cm}
+  {\large \textbf{Group Members:}\par}
+  \vspace{0.25cm}
+  {\large \TeamMemberA \par}
+  {\large \TeamMemberB \par}
+  \vspace{0.9cm}
+  {\large Course: \CourseName \par}
+  {\large Institution: \InstituteName \par}
+  \vspace{5cm}
+  \includegraphics[width=0.28\textwidth]{logo.png}\par
+  \vspace{1cm}
+  \vfill
+  {\large \ReportDate\par}
+\end{titlepage}
+\pagenumbering{arabic}
+
+% ---------- Abstract ----------
+\section*{Abstract}
+This study investigates the effect of corporate derivative usage on firm-level stock illiquidity within the Indian Information Technology (IT) sector. Utilizing a sample of 58 listed firms for fiscal years 2022--2025, the primary analysis employs a Between-Effects OLS model to isolate the impact of derivative use (a time-invariant firm characteristic) while controlling for firm size, financial leverage, stock turnover, returns, and volatility. The results provide strong, statistically significant evidence that derivative usage is associated with lower stock illiquidity: the coefficient for \texttt{DERIVUSED\_FIRM} is $-1.7289$ ($p=0.0003$) with $R^2=0.8924$. Robustness checks using Random Effects and Pooled OLS also yield negative and significant coefficients of similar order. These findings suggest that corporate risk management, by reducing information asymmetry and cash-flow volatility, benefits investors via enhanced stock liquidity.
+
+% ---------- Introduction ----------
+\section{Introduction}
+\subsection{Background}
+Stock market liquidity---the ease of trading without a large price impact---is central to market efficiency. For investors, higher liquidity reduces trading frictions and the cost of capital; for firms, it can broaden the investor base and stabilize valuation.
+
+\subsection{Need of the Study}
+The Indian IT sector faces persistent currency exposure owing to global revenue streams. Hedging with financial derivatives is widespread, yet its externality on secondary-market liquidity remains empirically ambiguous due to competing mechanisms: \emph{transparency} (reduced information asymmetry through stabilized cash flows) versus \emph{opacity} (complexity or speculation concerns).
+
+\subsection{Contribution}
+We provide a sector-homogeneous evaluation (58 Indian IT firms) over FY 2022--2025, separating unadjusted differences from adjusted effects via a Between-Effects estimator suitable for time-invariant treatment. We further benchmark Random Effects, Fixed Effects (controls-only), and Pooled OLS to assess robustness.
+
+% ---------- Review of Literature ----------
+\section{Review of Literature}
+Market microstructure studies highlight size and trading activity as first-order determinants of liquidity; the \emph{Amihud (2002)} price-impact measure is widely adopted in empirical finance. Classic and subsequent work (e.g., Brennan, Chordia, and Subrahmanyam, 1998) links greater firm size and turnover to higher liquidity. Corporate risk management can reduce information risk and earnings volatility, potentially improving liquidity (e.g., Fauver and Naranjo, 2010), although disclosure complexity may counteract this by raising opacity. Our study tests these competing channels within a single sector and short horizon.
+
+% ---------- Data and Data Source ----------
+\section{Data and Data Source}
+We compile daily price/volume (e.g., Yahoo Finance) and firm fundamentals from annual reports for 58 IT firms. The analysis window is FY 2022--2025 (four financial years), producing 220 firm-year observations. Firms are classified as \textbf{Derivative Users} (24) if their annual reports disclose hedging with derivatives and \textbf{Non-Users} (34) otherwise. As discussed in Methodology (\S\ref{sec:scope}), both the final firm count and horizon reflect data-availability constraints.
+
+% ---------- Descriptive Statistics ----------
+\section{Descriptive Statistics}
+Table~\ref{tab:overall} reports overall sample statistics (firm-level averages). Table~\ref{tab:users} compares users versus non-users. Both sets of statistics are required to understand raw gaps before modeling.
+
+\begin{table}[!ht]
+\centering
+\begin{threeparttable}
+\caption{Overall Sample Statistics (Firm-Level Averages, FY 2022--2025; n=58)}
+\label{tab:overall}
+\begin{tabular}{lcccccccc}
+\toprule
+ & count & mean & std & min & p25 & p50 & p75 & max \\
+\midrule
+$\ln(\text{ILLIQ})$ & 58 & -21.4827 & 3.0130 & -26.9347 & -24.1824 & -21.1685 & -18.9011 & -16.6631 \\
+\texttt{DERIVUSED\_FIRM} & 58 & 0.4138 & 0.4968 & 0.0000 & 0.0000 & 0.0000 & 1.0000 & 1.0000 \\
+\texttt{FIRMSIZE} & 58 & 22.8701 & 2.1678 & 19.4751 & 21.2625 & 22.6436 & 24.4052 & 28.0207 \\
+\texttt{LNLEV} & 58 & -3.2592 & 4.3344 & -27.6310 & -3.1073 & -2.3795 & -1.4568 & 2.1124 \\
+\texttt{LNTURNOVER} & 58 & -6.4741 & 0.8290 & -8.4690 & -6.8540 & -6.3611 & -5.9465 & -4.9205 \\
+\texttt{LNSTOCKRET} & 58 & 0.1121 & 0.2818 & -0.8485 & 0.0407 & 0.1428 & 0.2759 & 0.6361 \\
+\texttt{STOCKVOL} & 58 & 0.8774 & 3.1064 & 0.2079 & 0.3679 & 0.4869 & 0.5704 & 24.1058 \\
+\texttt{N\_years} & 58 & 3.7931 & 0.6691 & 1.0000 & 4.0000 & 4.0000 & 4.0000 & 4.0000 \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}\footnotesize
+\item Notes: Based on firm-level averages across FY 2022--2025.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\begin{threeparttable}
+\caption{Users vs Non-Users (Firm Averages; FY 2022--2025)}
+\label{tab:users}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Variable} & \makecell{Users\\(n=24)} & \makecell{Non-Users\\(n=34)} & \textbf{Difference (U--N)} & \textbf{Sig.} \\
+\midrule
+$\ln(\text{ILLIQ})$ & -24.3833 (SD 1.71) & -19.4352 (SD 1.79) & -4.9481 & ${}^{***}$ \\
+\texttt{FIRMSIZE} & 24.8426 (SD 1.60) & 21.4778 (SD 1.23) & +3.3649 & ${}^{***}$ \\
+\texttt{LNLEV} & -2.2573 (SD 0.98) & -3.9665 (SD 5.53) & +1.7091 &  \\
+\texttt{LNTURNOVER} & -6.1693 (SD 0.60) & -6.6892 (SD 0.91) & +0.5199 & ${}^{*}$ \\
+\texttt{LNSTOCKRET} & 0.1592 (SD 0.18) & 0.0789 (SD 0.34) & +0.0804 &  \\
+\texttt{STOCKVOL} & 0.3550 (SD 0.09) & 1.2461 (SD 4.04) & -0.8911 &  \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}\footnotesize
+\item Significance: ${}^{***}p<0.001$, ${}^{**}p<0.01$, ${}^{*}p<0.05$. Lower $\ln(\text{ILLIQ})$ implies higher liquidity.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+% ---------- Methodology ----------
+\section{Methodology}
+\label{sec:scope}
+\subsection*{Scope Adjustments Due to Data Availability}
+The initial plan targeted a broader universe (FY 2019--FY 2025 and a larger firm set). However, several firms lacked consistent price/volume or accounting data over long stretches. To preserve measurement quality and comparability, the final dataset \textbf{was restricted to 58 firms} and the analysis window \textbf{reduced to four financial years (FY 2022--FY 2025)}.
+
+\subsection*{Variables}
+Let $\ln(\text{ILLIQ})$ denote log Amihud illiquidity (median daily per firm-year). The treatment \texttt{DERIVUSED\_FIRM} equals 1 for firms disclosing derivative hedging and 0 otherwise. Controls include \texttt{FIRMSIZE} ($\ln$ assets), \texttt{LNLEV} ($\ln$ debt/assets), \texttt{LNTURNOVER} ($\ln$ turnover proxy), \texttt{LNSTOCKRET} ($\ln(1+\text{return})$), and \texttt{STOCKVOL} (annualized volatility).
+
+\subsection*{Estimator}
+The primary \textbf{Between-Effects OLS} estimator uses firm-level averages:
+\begin{equation}
+\label{eq:between}
+\begin{aligned}
+\overline{\ln(\text{ILLIQ})}_i
+&= \beta_0 + \beta_1\,\texttt{DERIVUSED\_FIRM}_i \\
+&\quad + \beta_2\,\overline{\texttt{FIRMSIZE}}_i + \beta_3\,\overline{\texttt{LNLEV}}_i \\
+&\quad + \beta_4\,\overline{\texttt{LNTURNOVER}}_i + \beta_5\,\overline{\texttt{LNSTOCKRET}}_i \\
+&\quad + \beta_6\,\overline{\texttt{STOCKVOL}}_i + \varepsilon_i.
+\end{aligned}
+\end{equation}
+The multi-line layout prevents equation overflow while keeping notation readable. For comparison, we also estimate \textbf{Fixed Effects} (controls only; treatment absorbed), \textbf{Random Effects}, and \textbf{Pooled OLS} on the 220 firm-year panel.
+
+% ---------- Results and Discussion ----------
+\section{Results and Discussion}
+\subsection*{Primary Model: Between OLS}
+Table~\ref{tab:between} presents the main specification.
+
+\begin{table}[!ht]
+\centering
+\begin{threeparttable}
+\caption{Between OLS (Dependent Variable: $\ln(\text{ILLIQ})$; n=58 firms)}
+\label{tab:between}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Variable} & \textbf{Coefficient} & \textbf{Std. Error} & \textbf{t-stat} & \textbf{p-value} \\
+\midrule
+\texttt{DERIVUSED\_FIRM} & -1.7289${}^{***}$ & 0.4483 & -3.857 & 0.0003 \\
+\texttt{FIRMSIZE} & -0.8472${}^{***}$ & 0.1052 & -8.050 & 0.0000 \\
+\texttt{LNLEV} & 0.0191 & 0.0336 & 0.568 & 0.5728 \\
+\texttt{LNTURNOVER} & -0.8442${}^{***}$ & 0.1796 & -4.701 & 0.0000 \\
+\texttt{LNSTOCKRET} & 0.3556 & 0.4988 & 0.713 & 0.4791 \\
+\texttt{STOCKVOL} & -0.0103 & 0.0454 & -0.226 & 0.8222 \\
+\midrule
+Constant & -6.8261${}^{*}$ & 2.7597 & -2.474 & 0.0167 \\
+\midrule
+$R^2$ & \multicolumn{4}{c}{0.8924} \\
+F-statistic & \multicolumn{4}{c}{70.49 (p $<$ 0.0001)} \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}\footnotesize
+\item Robust SE reported. Significance: ${}^{***}p<0.01$, ${}^{**}p<0.05$, ${}^{*}p<0.1$.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\subsection*{Robustness Models}
+\paragraph{Fixed Effects (controls only).} Treatment is time-invariant and absorbed by firm FE; controls show within-firm relations over time.
+
+\begin{table}[!ht]
+\centering
+\begin{threeparttable}
+\caption{Fixed Effects (Within-Firm; treatment absorbed; n=220 firm-years)}
+\label{tab:fe}
+\begin{tabular}{lccc}
+\toprule
+\textbf{Variable} & \textbf{Coefficient} & \textbf{Std. Error} & \textbf{p-value} \\
+\midrule
+\texttt{FIRMSIZE} & 0.1319 & 0.3333 & 0.6929 \\
+\texttt{LNLEV} & 0.0392 & 0.0151 & 0.0102 \\
+\texttt{LNTURNOVER} & -0.8955 & 0.0878 & 0.0000 \\
+\texttt{LNSTOCKRET} & 0.2558 & 0.0631 & 0.0001 \\
+\texttt{STOCKVOL} & 0.0033 & 0.0010 & 0.0015 \\
+\midrule
+$R^2_{\text{within}}$ & \multicolumn{3}{c}{0.5683} \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}\footnotesize
+\item Cluster-robust covariance. Entity and time FE included.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\begin{threeparttable}
+\caption{Random Effects (n=220 firm-years)}
+\label{tab:re}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Variable} & \textbf{Coefficient} & \textbf{Std. Error} & \textbf{t-stat} & \textbf{p-value} \\
+\midrule
+\texttt{DERIVUSED\_FIRM} & -1.1104${}^{**}$ & 0.4452 & -2.4944 & 0.0134 \\
+\texttt{FIRMSIZE} & -1.1121${}^{***}$ & 0.0327 & -33.997 & 0.0000 \\
+\texttt{LNLEV} & 0.0721${}^{**}$ & 0.0298 & 2.4213 & 0.0163 \\
+\texttt{LNTURNOVER} & -0.7291${}^{***}$ & 0.0772 & -9.4469 & 0.0000 \\
+\texttt{LNSTOCKRET} & 0.1464${}^{**}$ & 0.0626 & 2.3384 & 0.0203 \\
+\texttt{STOCKVOL} & 0.0040${}^{***}$ & 0.0003 & 14.415 & 0.0000 \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}\footnotesize
+\item Cluster-robust covariance. RE permits time-invariant effects.
+\end{tablenotes}\documentclass[12pt,a4paper]{article}
+\usepackage[margin=1in]{geometry}
+% Core packages
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{ragged2e}
+\usepackage{setspace}
+\usepackage{graphicx}
+\usepackage{longtable}
+% Optional packages with fallbacks for minimal TeX installs
+\IfFileExists{booktabs.sty}{\usepackage{booktabs}}{%
+	% Fallbacks if booktabs is missing
+	\newcommand{\toprule}{\hline}
+	\newcommand{\midrule}{\hline}
+	\newcommand{\bottomrule}{\hline}
+}
+\IfFileExists{threeparttable.sty}{\usepackage{threeparttable}}{%
+	% Minimal stubs so the document compiles without threeparttable
+	\newenvironment{threeparttable}{}{}
+	\newenvironment{tablenotes}{}{}
+}
+\IfFileExists{caption.sty}{%
+	\usepackage{caption}
+	\captionsetup[table]{skip=6pt}
+}{}
+
+	Title{Derivative Usage and Stock Market Liquidity: Evidence from Indian IT Firms (FY 2022--2025)}
+\author{Your Name\\ BITS Pilani, K.K. Birla Goa Campus}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+This paper examines whether derivative usage is associated with higher stock market liquidity among Indian IT firms during FY 2022--2025. Using firm-level averages and a cross-sectional (Between-OLS) specification with controls for firm size, leverage, turnover, returns, and volatility, we find that derivative users exhibit significantly greater liquidity: the primary estimate indicates a \emph{1.73 point lower} $\ln(\text{ILLIQ})$ relative to non-users (p = 0.0003). The raw (unadjusted) user--nonuser gap is about $-4.95$ points. Robustness checks using Random Effects and Pooled OLS deliver similar signs and significance. Results suggest a strong association between derivative usage and better liquidity, with caveats about cross-sectional identification.\footnote{Key figures drawn from the project outputs in \texttt{results/}.}
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+\onehalfspacing
+\noindent
+	extbf{Background.} Liquidity facilitates efficient price discovery and lowers transaction costs. Firms may use financial derivatives for hedging risk exposures, which could indirectly improve their perceived risk profile and trading activity, thereby supporting better secondary-market liquidity.
+
+\noindent
+	extbf{Need of the Study.} Indian IT is a deep and actively traded sector. Yet, systematic evidence on whether derivative usage is associated with equity-market liquidity in this sector is limited. Addressing this gap provides sector-specific insights for corporate risk management and market microstructure.
+
+\noindent
+	extbf{Contribution.} We construct a FY 2022--2025 panel for 58 listed IT firms (24 derivative users; 34 non-users) and compare firm-level liquidity using both unadjusted group splits and regression models suited to a time-invariant treatment (DERIVUSED\_FIRM). Our main result is that, after controls, derivative users display significantly greater liquidity (lower $\ln(\text{ILLIQ})$). See Section \ref{sec:data} for data construction and Section \ref{sec:methods} for econometric design.
+
+\section{Review of Literature}
+\label{sec:lit}
+\noindent
+Stock market liquidity reflects how easily securities can be traded without causing large price movements. Classic determinants include firm size (larger firms typically attract broader investor bases), trading activity or turnover (higher depth and participation improve immediacy), and information frictions (greater transparency lowers adverse selection). The Amihud (2002) illiquidity measure---the average ratio of absolute return to traded rupee volume---is widely used to proxy price impact; its log transformation is commonly analysed in firm-level studies.
+
+Corporate risk management via derivatives (forwards, options, swaps) can reduce cash-flow volatility, mitigate distress risk, and improve disclosure around exposures. These channels can decrease information asymmetry, broaden institutional ownership, and stabilize order flow, all of which are expected to enhance secondary-market liquidity. Empirical work generally documents that hedging policies correlate with lower perceived risk, tighter spreads, and higher trading activity; effects can be stronger where external finance frictions and disclosure standards vary more across firms.
+
+Within emerging markets, sectoral evidence suggests that blue-chip and export-oriented firms adopting hedging policies tend to be larger and more visible, potentially confounding simple comparisons. Accordingly, multivariate designs that control for size, leverage, turnover, returns, and volatility are preferred for isolating the association between derivatives and liquidity. Our study follows this approach, using the Amihud measure and multiple panel estimators to assess robustness.
+
+\section{Data and Data Source}
+\label{sec:data}
+\noindent
+	extbf{Sample and period.} We study 58 Indian IT firms over FY 2022--2025 (April 2021--March 2025), yielding 220 firm-year observations after quality filters.\footnote{Fiscal-year mapping and filters (150 trading-day minimum; 1\%/99\% winsorization) as per the project pipeline.} Firm-level averages are used for the Between-OLS model. \\\[4pt]
+	extbf{Variables.} The dependent variable is $\ln(\text{ILLIQ})$, the natural log of the median daily Amihud illiquidity per firm-year. The treatment is a firm-level indicator for derivative usage (DERIVUSED\_FIRM). Controls: log total assets (FIRMSIZE), $\ln(\text{Debt/Equity})$ (LNLEV), log turnover proxy (LNTURNOVER), $\ln(1+\text{annual return})$ (LNSTOCKRET), and annualized return volatility (STOCKVOL). Data sources include Yahoo Finance for prices/volumes and balance-sheet line items; derivative usage is manually coded from annual reports. Processed data and outputs reside under \texttt{data/processed/} and \texttt{results/}.
+
+\section{Methodology}
+\label{sec:methods}
+\noindent
+	extbf{Design rationale.} Because DERIVUSED\_FIRM is time-invariant over FY 2022--2025, a Between-OLS (cross-sectional) estimator cleanly identifies the \emph{between-firm} association:
+\begin{equation}
+\overline{\ln(\text{ILLIQ})}_i = \alpha + \beta_1 \, \text{DERIVUSED\_FIRM}_i + \beta_2 \, \overline{\text{FIRMSIZE}}_i + \beta_3 \, \overline{\text{LNLEV}}_i + \beta_4 \, \overline{\text{LNTURNOVER}}_i + \beta_5 \, \overline{\text{LNSTOCKRET}}_i + \beta_6 \, \overline{\text{STOCKVOL}}_i + \varepsilon_i.
+\end{equation}
+We also estimate panel models (Fixed Effects, Random Effects, Pooled OLS) on the 220 firm--year panel for robustness and comparison. Standard errors are clustered at the firm level in panel models.
+
+\section{Results and Discussion}
+\label{sec:results}
+\noindent
+	extbf{Descriptive splits.} Derivative users exhibit much lower $\ln(\text{ILLIQ})$ than non-users: mean difference $\approx -4.95$ points. Users are also larger on average, underscoring the need for multivariate controls.\footnote{See Table~\ref{tab:desc}.}
+
+\noindent
+	extbf{Between-OLS (primary).} The coefficient on DERIVUSED\_FIRM is $-1.729$ (p $= 0.0003$), controlling for size, leverage, turnover, returns, and volatility. The model fit is strong ($R^2 = 0.892$). Higher turnover is strongly associated with better liquidity (negative sign), and size is negatively related to $\ln(\text{ILLIQ})$, consistent with theory.\footnote{See Table~\ref{tab:reg}.}
+
+\noindent
+	extbf{Robustness.} Random Effects and Pooled OLS yield derivative coefficients around $-1.11$ and $-1.04$, respectively, with conventional significance. Fixed Effects cannot estimate the time-invariant treatment but illustrates within-firm relations for controls (e.g., more turnover improves liquidity; higher volatility and returns are associated with higher $\ln(\text{ILLIQ})$ within firms).
+
+\begin{table}[t]
+\centering
+\begin{threeparttable}
+\caption{Descriptive Statistics and Group Comparison (Firm-Level Averages, FY 2022--2025)}
+\label{tab:desc}
+\begin{tabular}{lccc}
+	oprule
+ & Users (n=24) & Non-Users (n=34) & Diff. (U--N) \\
+\midrule
+$\ln(\text{ILLIQ})$ & $-24.383$ & $-19.435$ & $-4.948^{***}$ \\
+FIRMSIZE & $24.843$ & $21.478$ & $+3.365^{***}$ \\
+LNLEV & $-2.257$ & $-3.967$ & $+1.709$ \\
+LNTURNOVER & $-6.169$ & $-6.689$ & $+0.520^{*}$ \\
+LNSTOCKRET & $0.159$ & $0.079$ & $+0.080$ \\
+STOCKVOL & $0.355$ & $1.246$ & $-0.891$ \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}\footnotesize
+\item Notes: Lower $\ln(\text{ILLIQ})$ implies higher liquidity. Significance: ${}^{***}p<0.001$, ${}^{**}p<0.01$, ${}^{*}p<0.05$. Figures sourced from \texttt{results/descriptive\_statistics.txt}.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\begin{table}[t]
+\centering
+\begin{threeparttable}
+\caption{Regression Results}
+\label{tab:reg}
+\begin{tabular}{lcccc}
+	oprule
+ & \multicolumn{1}{c}{Between OLS} & \multicolumn{1}{c}{Random Effects} & \multicolumn{1}{c}{Pooled OLS} & \multicolumn{1}{c}{Fixed Effects} \\
+\midrule
+DERIVUSED\_FIRM & $-1.729^{***}$ & $-1.110^{**}$ & $-1.036^{**}$ & \textit{(absorbed)} \\
+FIRMSIZE & $-0.847^{***}$ & \textit{see panel} & $-1.090^{***}$ & $0.132$ \\
+LNLEV & $0.019$ & \textit{see panel} & $0.048^{***}$ & $0.039^{**}$ \\
+LNTURNOVER & $-0.844^{***}$ & \textit{see panel} & $-0.622^{***}$ & $-0.896^{***}$ \\
+LNSTOCKRET & $0.356$ & \textit{see panel} & $0.174$ & $0.256^{***}$ \\
+STOCKVOL & $-0.010$ & \textit{see panel} & $-0.001$ & $0.003^{**}$ \\
+\midrule
+$R^2$ / Fit & $0.892$ & High & Very High & $0.630$ (within) \\
+N & 58 firms & 220 firm-years & 220 firm-years & 220 firm-years \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}\footnotesize
+\item Notes: Coefficients rounded. ${}^{***}p<0.001$, ${}^{**}p<0.01$, ${}^{*}p<0.05$. FE cannot estimate the time-invariant treatment. Figures sourced from \texttt{results/regression\_results\_complete.txt}.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+\section{Conclusion}
+\noindent
+Across FY 2022--2025 Indian IT firms, derivative usage is associated with meaningfully better stock-market liquidity. The effect remains statistically significant after accounting for key firm characteristics and is directionally consistent across alternative estimators. Given the cross-sectional design and potential selection into derivative usage, causal claims should be restrained. Future work could extend the period, use matching to mitigate selection, or incorporate alternative liquidity measures and microstructure controls.
+
+\vspace{1em}
+\noindent\textit{Keywords:} Stock Liquidity; Amihud Illiquidity; Derivatives; Risk Management; Indian IT; Panel Data.
+
+% Optional references (enable if a .bib is available)
+% \bibliographystyle{apalike}
+% \bibliography{refs}
+
+\end{document}
+
+\end{threeparttable}
+\end{table}
+
+\begin{table}[!ht]
+\centering
+\begin{threeparttable}
+\caption{Pooled OLS (n=220 firm-years)}
+\label{tab:pooled}
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Variable} & \textbf{Coefficient} & \textbf{Std. Error} & \textbf{t-stat} & \textbf{p-value} \\
+\midrule
+\texttt{DERIVUSED\_FIRM} & -1.0363${}^{**}$ & 0.4516 & -2.2949 & 0.0227 \\
+\texttt{FIRMSIZE} & -1.0898${}^{***}$ & 0.0433 & -25.163 & 0.0000 \\
+\texttt{LNLEV} & 0.0483${}^{***}$ & 0.0129 & 3.7388 & 0.0002 \\
+\texttt{LNTURNOVER} & -0.6215${}^{***}$ & 0.1253 & -4.9617 & 0.0000 \\
+\texttt{LNSTOCKRET} & 0.1738${}^{\cdot}$ & 0.0992 & 1.7528 & 0.0811 \\
+\texttt{STOCKVOL} & -0.0014 & 0.0026 & -0.5216 & 0.6025 \\
+\bottomrule
+\end{tabular}
+\begin{tablenotes}\footnotesize
+\item Cluster-robust covariance. Pooled OLS ignores panel structure.
+\end{tablenotes}
+\end{threeparttable}
+\end{table}
+
+% ---------- Conclusion ----------
+\section{Conclusion}
+Across FY 2022--2025, derivative usage is associated with materially higher stock-market liquidity in the Indian IT sector. The effect is statistically robust across specifications. Given cross-sectional identification and potential selection into hedging, we refrain from strong causal claims; nevertheless, the evidence indicates that risk-management practices likely contribute to improved secondary-market trading conditions. Future extensions can broaden sectors, incorporate matching or IV strategies, and triangulate with alternative liquidity measures.
+
+\vspace{0.5em}
+\noindent\textit{Keywords:} Liquidity; Amihud Illiquidity; Derivatives; Risk Management; Indian IT; Panel Data.
+
+% ---------- (Optional) References ----------
+% \bibliographystyle{apalike}
+% \bibliography{refs}
+
+\end{document}

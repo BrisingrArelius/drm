@@ -104,8 +104,19 @@ def fetch_accounting_for_ticker(ticker, company_name, fy_list):
                     total_equity = bs_col[key]
                     break
             
-            # Market Cap (optional, for robustness)
-            # market_cap = stock.info.get('marketCap', None)
+            # Shares Outstanding
+            shares_outstanding = None
+            for key in ['Share Issued', 'Ordinary Shares Number', 'Common Stock Shares Outstanding']:
+                if key in bs_col.index:
+                    shares_outstanding = bs_col[key]
+                    break
+            
+            # If not in balance sheet, try to get from stock info
+            if shares_outstanding is None or pd.isna(shares_outstanding):
+                try:
+                    shares_outstanding = stock.info.get('sharesOutstanding', None)
+                except:
+                    pass
             
             results.append({
                 'Ticker': ticker,
@@ -114,15 +125,17 @@ def fetch_accounting_for_ticker(ticker, company_name, fy_list):
                 'Date': closest_date.strftime('%Y-%m-%d'),
                 'TotalAssets': total_assets,
                 'TotalDebt': total_debt if pd.notna(total_debt) else 0,
-                'TotalEquity': total_equity
+                'TotalEquity': total_equity,
+                'SharesOutstanding': shares_outstanding
             })
             
             # Format values for display
             assets_str = f"{total_assets:.2e}" if pd.notna(total_assets) else "N/A"
             debt_str = f"{total_debt:.2e}" if pd.notna(total_debt) else "0"
             equity_str = f"{total_equity:.2e}" if pd.notna(total_equity) else "N/A"
+            shares_str = f"{shares_outstanding:.2e}" if pd.notna(shares_outstanding) else "N/A"
             
-            print(f"  ✓ FY{fy}: Assets={assets_str}, Debt={debt_str}, Equity={equity_str}")
+            print(f"  ✓ FY{fy}: Assets={assets_str}, Debt={debt_str}, Equity={equity_str}, Shares={shares_str}")
         
     except Exception as e:
         print(f"  ✗ Error fetching data for {ticker}: {e}")
@@ -195,12 +208,14 @@ def main():
         print("="*70)
         
         print("\nMissing Values:")
-        missing = combined[['TotalAssets', 'TotalDebt', 'TotalEquity']].isnull().sum()
+        missing = combined[['TotalAssets', 'TotalDebt', 'TotalEquity', 'SharesOutstanding']].isnull().sum()
         print(missing)
         
         print("\nFirms with complete data:")
         complete = combined.dropna(subset=['TotalAssets', 'TotalEquity'])
         print(f"  {complete['Ticker'].nunique()} firms have complete assets & equity data")
+        complete_shares = combined.dropna(subset=['SharesOutstanding'])
+        print(f"  {complete_shares['Ticker'].nunique()} firms have shares outstanding data")
         
     else:
         print("✗ No data fetched successfully")

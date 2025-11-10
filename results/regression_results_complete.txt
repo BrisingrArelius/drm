@@ -1,0 +1,229 @@
+======================================================================
+DRM PROJECT - COMPLETE REGRESSION RESULTS
+Effect of Derivative Usage on Stock Liquidity
+======================================================================
+
+Research Question:
+  Does derivative usage affect a firm's stock market liquidity?
+
+Sample:
+  - 58 Indian IT firms (FY 2022-2025)
+  - 24 derivative users, 34 non-users
+  - 220 firm-year observations (panel)
+  - 58 firm-level averages (cross-sectional)
+
+Dependent Variable: lnILLIQ (log of median Amihud illiquidity)
+  → Lower lnILLIQ = More Liquid = Better
+
+======================================================================
+MODEL 1: BETWEEN OLS (PRIMARY SPECIFICATION)
+======================================================================
+
+Type: Cross-sectional OLS on firm-level averages
+Why Primary: Best for estimating time-invariant treatment effects
+Observations: 58 firms
+
+Model Fit:
+  R-squared:     0.8924
+  Adj R-squared: 0.8797
+  F-statistic:   70.4929 (p=0.0000)
+  Root MSE:      1.0449
+
+Coefficients:
+Variable           Coef.        Std.Err.     t          P>|t|        Sig.
+---------------------------------------------------------------------------
+const                  -6.8261      2.7597    -2.474      0.0167  *
+DERIVUSED_FIRM         -1.7289      0.4483    -3.857      0.0003  ***
+FIRMSIZE               -0.8472      0.1052    -8.050      0.0000  ***
+LNLEV                   0.0191      0.0336     0.568      0.5728  
+LNTURNOVER             -0.8442      0.1796    -4.701      0.0000  ***
+LNSTOCKRET              0.3556      0.4988     0.713      0.4791  
+STOCKVOL               -0.0103      0.0454    -0.226      0.8221  
+
+Signif. codes: 0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+======================================================================
+KEY FINDING - DERIVATIVE USAGE EFFECT
+======================================================================
+
+Coefficient: -1.7289
+Std. Error:  0.4483
+t-statistic: -3.8567
+p-value:     0.0003
+
+INTERPRETATION:
+  Derivative users have stocks that are 1.73 points
+  MORE LIQUID (lower lnILLIQ) than non-users.
+
+  This effect is STATISTICALLY SIGNIFICANT (p < 0.05)
+  and holds AFTER CONTROLLING FOR:
+    - Firm size (FIRMSIZE)
+    - Leverage (LNLEV)
+    - Trading volume (LNTURNOVER)
+    - Stock returns (LNSTOCKRET)
+    - Return volatility (STOCKVOL)
+
+
+======================================================================
+MODEL 2: FIXED EFFECTS (WITHIN-FIRM VARIATION)
+======================================================================
+
+Type: Panel OLS with firm and time fixed effects
+Note: Cannot estimate DERIVUSED_FIRM (absorbed by firm FE)
+Purpose: Control for unobserved firm heterogeneity
+Observations: 220 firm-years
+
+                          PanelOLS Estimation Summary                           
+================================================================================
+Dep. Variable:                lnILLIQ   R-squared:                        0.6299
+Estimator:                   PanelOLS   R-squared (Between):             -0.9577
+No. Observations:                 220   R-squared (Within):               0.5683
+Date:                Mon, Nov 10 2025   R-squared (Overall):             -0.9479
+Time:                        20:55:51   Log-likelihood                   -58.091
+Cov. Estimator:             Clustered                                           
+                                        F-statistic:                      52.430
+Entities:                          58   P-value                           0.0000
+Avg Obs:                       3.7931   Distribution:                   F(5,154)
+Min Obs:                       1.0000                                           
+Max Obs:                       4.0000   F-statistic (robust):             46.291
+                                        P-value                           0.0000
+Time periods:                       4   Distribution:                   F(5,154)
+Avg Obs:                       55.000                                           
+Min Obs:                       53.000                                           
+Max Obs:                       58.000                                           
+                                                                                
+                             Parameter Estimates                              
+==============================================================================
+            Parameter  Std. Err.     T-stat    P-value    Lower CI    Upper CI
+------------------------------------------------------------------------------
+FIRMSIZE       0.1319     0.3333     0.3957     0.6929     -0.5266      0.7903
+LNLEV          0.0392     0.0151     2.6017     0.0102      0.0094      0.0690
+LNTURNOVER    -0.8955     0.0878    -10.205     0.0000     -1.0689     -0.7222
+LNSTOCKRET     0.2558     0.0631     4.0514     0.0001      0.1311      0.3805
+STOCKVOL       0.0033     0.0010     3.2386     0.0015      0.0013      0.0053
+==============================================================================
+
+F-test for Poolability: 36.014
+P-value: 0.0000
+Distribution: F(60,154)
+
+Included effects: Entity, Time
+
+INTERPRETATION:
+  This model shows how changes in control variables affect
+  liquidity WITHIN the same firm over time. It cannot estimate
+  the derivative effect because firms don't change their
+  derivative usage status in our data.
+
+======================================================================
+MODEL 3: RANDOM EFFECTS (ROBUSTNESS CHECK)
+======================================================================
+
+Type: Panel regression with random firm effects
+Purpose: Alternative specification that can estimate time-invariant effects
+Observations: 220 firm-years
+
+                        RandomEffects Estimation Summary                        
+================================================================================
+Dep. Variable:                lnILLIQ   R-squared:                        0.9874
+Estimator:              RandomEffects   R-squared (Between):              0.9976
+No. Observations:                 220   R-squared (Within):               0.3909
+Date:                Mon, Nov 10 2025   R-squared (Overall):              0.9971
+Time:                        20:55:51   Log-likelihood                   -180.57
+Cov. Estimator:             Clustered                                           
+                                        F-statistic:                      2792.9
+Entities:                          58   P-value                           0.0000
+Avg Obs:                       3.7931   Distribution:                   F(6,214)
+Min Obs:                       1.0000                                           
+Max Obs:                       4.0000   F-statistic (robust):             4812.4
+                                        P-value                           0.0000
+Time periods:                       4   Distribution:                   F(6,214)
+Avg Obs:                       55.000                                           
+Min Obs:                       53.000                                           
+Max Obs:                       58.000                                           
+                                                                                
+                               Parameter Estimates                                
+==================================================================================
+                Parameter  Std. Err.     T-stat    P-value    Lower CI    Upper CI
+----------------------------------------------------------------------------------
+DERIVUSED_FIRM    -1.1104     0.4452    -2.4944     0.0134     -1.9879     -0.2330
+FIRMSIZE          -1.1121     0.0327    -33.997     0.0000     -1.1766     -1.0477
+LNLEV              0.0721     0.0298     2.4213     0.0163      0.0134      0.1308
+LNTURNOVER        -0.7291     0.0772    -9.4469     0.0000     -0.8812     -0.5770
+LNSTOCKRET         0.1464     0.0626     2.3384     0.0203      0.0230      0.2698
+STOCKVOL           0.0040     0.0003     14.415     0.0000      0.0034      0.0045
+==================================================================================
+
+======================================================================
+MODEL 4: POOLED OLS (ROBUSTNESS CHECK)
+======================================================================
+
+Type: OLS ignoring panel structure
+Purpose: Baseline comparison
+Observations: 220 firm-years
+
+                          PanelOLS Estimation Summary                           
+================================================================================
+Dep. Variable:                lnILLIQ   R-squared:                        0.9972
+Estimator:                   PanelOLS   R-squared (Between):              0.9977
+No. Observations:                 220   R-squared (Within):               0.3639
+Date:                Mon, Nov 10 2025   R-squared (Overall):              0.9972
+Time:                        20:55:51   Log-likelihood                   -343.80
+Cov. Estimator:             Clustered                                           
+                                        F-statistic:                   1.267e+04
+Entities:                          58   P-value                           0.0000
+Avg Obs:                       3.7931   Distribution:                   F(6,214)
+Min Obs:                       1.0000                                           
+Max Obs:                       4.0000   F-statistic (robust):          2.812e+04
+                                        P-value                           0.0000
+Time periods:                       4   Distribution:                   F(6,214)
+Avg Obs:                       55.000                                           
+Min Obs:                       53.000                                           
+Max Obs:                       58.000                                           
+                                                                                
+                               Parameter Estimates                                
+==================================================================================
+                Parameter  Std. Err.     T-stat    P-value    Lower CI    Upper CI
+----------------------------------------------------------------------------------
+DERIVUSED_FIRM    -1.0363     0.4516    -2.2949     0.0227     -1.9264     -0.1462
+FIRMSIZE          -1.0898     0.0433    -25.163     0.0000     -1.1752     -1.0044
+LNLEV              0.0483     0.0129     3.7388     0.0002      0.0228      0.0737
+LNTURNOVER        -0.6215     0.1253    -4.9617     0.0000     -0.8684     -0.3746
+LNSTOCKRET         0.1738     0.0992     1.7528     0.0811     -0.0216      0.3693
+STOCKVOL          -0.0014     0.0026    -0.5216     0.6025     -0.0066      0.0038
+==================================================================================
+
+
+
+======================================================================
+MODEL COMPARISON - DERIVUSED_FIRM COEFFICIENT
+======================================================================
+
+Model                          Coefficient     Std.Err.        p-value        
+---------------------------------------------------------------------------
+Between OLS (Primary)                 -1.7289         0.4483         0.0003
+Fixed Effects                  (absorbed)      ---             ---            
+Random Effects                        -1.1104         0.4452         0.0134
+Pooled OLS                            -1.0363         0.4516         0.0227
+
+======================================================================
+RECOMMENDED INTERPRETATION
+======================================================================
+
+1. PRIMARY RESULT: Use Between OLS coefficient
+   - Most appropriate for time-invariant treatment
+   - Clear cross-sectional interpretation
+   - Robust standard errors
+
+2. ROBUSTNESS: Check Random Effects and Pooled OLS
+   - Should show similar magnitude and significance
+   - Provides confidence in main finding
+
+3. CONFOUNDING: Compare to unadjusted differences
+   - See descriptive_statistics.txt for raw differences
+   - Regression coefficients show effect AFTER controls
+   - Difference indicates confounding by other variables
+
+======================================================================
+END OF REGRESSION RESULTS
+======================================================================

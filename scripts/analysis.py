@@ -145,7 +145,7 @@ def aggregate_to_fy(df):
     - TradingDays: count of valid trading days
     - LNSTOCKRET: ln(1 + annual simple return)
     - STOCKVOL: annualized daily return volatility
-    - LNTURNOVER: log(median daily turnover ratio)
+    - MedianVolume: median daily volume (for later turnover calculation)
     """
     df = df.copy()
     
@@ -190,9 +190,8 @@ def aggregate_to_fy(df):
         else:
             vol_annual = np.nan
         
-        # Turnover: median daily turnover ratio (Volume as proxy since no shares outstanding yet)
-        # For now, use median daily volume as placeholder
-        # Better: median(Volume / SharesOutstanding) when accounting data available
+        # Store median daily volume for later turnover calculation
+        # Turnover will be calculated after merging with accounting data (Volume / SharesOutstanding)
         median_volume = group['Volume'].median()
         
         agg_data.append({
@@ -203,8 +202,7 @@ def aggregate_to_fy(df):
             'lnILLIQ': np.log(median_illiq + EPS),
             'LNSTOCKRET': np.log(1 + annual_return) if not np.isnan(annual_return) else np.nan,
             'STOCKVOL': vol_annual,
-            'MedianVolume': median_volume,
-            'LNTURNOVER': np.log(median_volume + EPS)  # Placeholder; improve with shares outstanding
+            'MedianVolume': median_volume
         })
     
     return pd.DataFrame(agg_data)
@@ -237,16 +235,70 @@ def load_derivused():
     return result
 
 
-def merge_panel(liquidity_df, accounting_df=None):
+def compute_derivused_firm(derivused_df, accounting_df=None):
     """
-    Merge liquidity metrics with accounting data.
+    Produce a time-invariant firm-level DERIVUSED indicator.
+
+    Rules:
+    - If an accounting dataframe contains a time-varying 'DERIVUSED' column, use the max by Ticker.
+    - Otherwise, use the provided `derivused_df` as the firm-level indicator.
+
+    Returns DataFrame with columns: ['Ticker', 'DERIVUSED_FIRM']
+    """
+    if accounting_df is not None and 'DERIVUSED' in accounting_df.columns:
+        # compute firm-level indicator from accounting (any year where DERIVUSED==1)
+        firm = accounting_df.groupby('Ticker')['DERIVUSED'].max().reset_index()
+        firm.columns = ['Ticker', 'DERIVUSED_FIRM']
+        firm['DERIVUSED_FIRM'] = firm['DERIVUSED_FIRM'].fillna(0).astype(int)
+        return firm
+
+    # Fallback: use derivused_df which is already firm-level
+    df = derivused_df.copy()
+    if 'DERIVUSED' in df.columns:
+        df = df[['Ticker', 'DERIVUSED']].copy()
+        df.columns = ['Ticker', 'DERIVUSED_FIRM']
+    else:
+        # Ensure column name exists
+        df = df.rename(columns={df.columns[-1]: 'DERIVUSED_FIRM'})
+
+    df['DERIVUSED_FIRM'] = df['DERIVUSED_FIRM'].fillna(0).astype(int)
+    return df
+
+
+def merge_panel(liquidity_df, derivused_df, accounting_df=None):
+    """
+    Merge liquidity metrics with DERIVUSED and accounting data.
+    DERIVUSED_FIRM is treated as time-invariant and merged on Ticker only.
     Accounting data varies by FY (merge on Ticker and FY).
+    After merging, compute LNTURNOVER using MedianVolume and SharesOutstanding.
     """
-    panel = liquidity_df.copy()
+    panel = liquidity_df.merge(derivused_df, on='Ticker', how='left')
+
+    # Fill missing DERIVUSED_FIRM with 0
+    if 'DERIVUSED_FIRM' in panel.columns:
+        panel['DERIVUSED_FIRM'] = panel['DERIVUSED_FIRM'].fillna(0).astype(int)
+    elif 'DERIVUSED' in panel.columns:
+        # Backwards compatibility: rename to DERIVUSED_FIRM
+        panel['DERIVUSED_FIRM'] = panel['DERIVUSED'].fillna(0).astype(int)
+        panel = panel.drop(columns=['DERIVUSED'])
+    else:
+        panel['DERIVUSED_FIRM'] = 0
     
     # Merge accounting data if provided
     if accounting_df is not None and not accounting_df.empty:
         panel = panel.merge(accounting_df, on=['Ticker', 'FY'], how='left')
+        
+        # Compute LNTURNOVER: ln(MedianVolume / SharesOutstanding)
+        # Turnover ratio = trading volume / shares outstanding
+        if 'SharesOutstanding' in panel.columns and 'MedianVolume' in panel.columns:
+            panel['TurnoverRatio'] = panel['MedianVolume'] / panel['SharesOutstanding'].replace(0, np.nan)
+            panel['LNTURNOVER'] = np.log(panel['TurnoverRatio'].replace(0, EPS))
+        else:
+            # Fallback: use volume as proxy (with warning printed later)
+            panel['LNTURNOVER'] = np.log(panel['MedianVolume'] + EPS)
+    else:
+        # No accounting data: use volume as proxy
+        panel['LNTURNOVER'] = np.log(panel['MedianVolume'] + EPS)
     
     return panel
 
@@ -259,8 +311,9 @@ def apply_quality_filters(df):
     """
     df = df.copy()
     
-    # Drop rows with missing critical variables (all required for analysis)
-    required_vars = ['lnILLIQ', 'FIRMSIZE', 'LNLEV', 
+    # Drop rows with missing critical variables (all required for regression)
+    # Use the firm-level derivative indicator (DERIVUSED_FIRM) instead of a time-varying one
+    required_vars = ['lnILLIQ', 'DERIVUSED_FIRM', 'FIRMSIZE', 'LNLEV', 
                      'LNTURNOVER', 'LNSTOCKRET', 'STOCKVOL']
     
     print(f"  Before quality filters: {len(df)} observations")
@@ -314,7 +367,7 @@ def compute_control_variables(accounting_df):
     - FIRMSIZE = ln(TotalAssets)
     - LNLEV = ln(Debt/Equity) as specified in assignment
     
-    Returns DataFrame with: Ticker, FY, FIRMSIZE, LNLEV
+    Returns DataFrame with: Ticker, FY, FIRMSIZE, LNLEV, SharesOutstanding
     """
     df = accounting_df.copy()
     
@@ -326,8 +379,9 @@ def compute_control_variables(accounting_df):
     df['DebtToEquity'] = df['TotalDebt'] / df['TotalEquity'].replace(0, np.nan)
     df['LNLEV'] = np.log(df['DebtToEquity'].replace(0, EPS))
     
-    # Select relevant columns
-    result = df[['Ticker', 'FY', 'FIRMSIZE', 'LNLEV', 'TotalAssets', 'TotalDebt', 'TotalEquity']].copy()
+    # Select relevant columns including SharesOutstanding for turnover calculation
+    result = df[['Ticker', 'FY', 'FIRMSIZE', 'LNLEV', 'SharesOutstanding', 
+                 'TotalAssets', 'TotalDebt', 'TotalEquity']].copy()
     
     return result
 
@@ -352,11 +406,18 @@ def main():
     print("\n[3/9] Winsorizing illiquidity by ticker (1%/99%)...")
     daily_df = winsorize_illiquidity_by_ticker(daily_df)
     
-    print("\n[4/7] Aggregating to firm-year level...")
+    print("\n[4/9] Aggregating to firm-year level...")
     fy_df = aggregate_to_fy(daily_df)
     print(f"  Created {len(fy_df)} firm-year observations")
     
-    print("\n[5/7] Loading accounting data...")
+    print("\n[5/9] Loading DERIVUSED from it_companies_list.xlsx (firm-level)...")
+    derivused_df = load_derivused()
+    # Compute a time-invariant firm-level indicator (DERIVUSED_FIRM)
+    derivused_firm = compute_derivused_firm(derivused_df, accounting_df=None)
+    print(f"  DERIVUSED_FIRM=1: {derivused_firm['DERIVUSED_FIRM'].sum()} firms")
+    print(f"  DERIVUSED_FIRM=0: {(derivused_firm['DERIVUSED_FIRM'] == 0).sum()} firms")
+    
+    print("\n[6/9] Loading accounting data...")
     accounting_df = load_accounting_data()
     if accounting_df.empty:
         print("  ⚠ WARNING: No accounting data found!")
@@ -366,15 +427,25 @@ def main():
         print(f"  Loaded {len(accounting_df)} accounting observations")
         print(f"  FYs available: {sorted(accounting_df['FY'].unique())}")
         
-        print("\n[6/7] Computing control variables (FIRMSIZE, LNLEV)...")
+        print("\n[7/9] Computing control variables (FIRMSIZE, LNLEV)...")
         accounting_controls = compute_control_variables(accounting_df)
         print(f"  Computed controls for {accounting_controls['Ticker'].nunique()} firms")
     
-    print("\n[7/7] Merging panel dataset...")
-    panel_df = merge_panel(fy_df, accounting_controls)
+    print("\n[8/9] Merging panel dataset (with DERIVUSED_FIRM)...")
+    panel_df = merge_panel(fy_df, derivused_firm, accounting_controls)
     print(f"  Panel size: {len(panel_df)} firm-year observations")
     
-    print("\n[8/7] Applying quality filters...")
+    # Check turnover calculation status
+    if 'SharesOutstanding' in panel_df.columns:
+        shares_available = panel_df['SharesOutstanding'].notna().sum()
+        if shares_available > 0:
+            print(f"  ✓ LNTURNOVER computed using SharesOutstanding for {shares_available} observations")
+        else:
+            print("  ⚠ WARNING: SharesOutstanding not available, LNTURNOVER uses volume proxy")
+    else:
+        print("  ⚠ WARNING: SharesOutstanding not available, LNTURNOVER uses volume proxy")
+    
+    print("\n[9/9] Applying quality filters...")
     panel_df = apply_quality_filters(panel_df)
     
     print("\n" + "="*70)
@@ -386,9 +457,9 @@ def main():
     
     # Summary statistics
     print("\n" + "="*70)
-    print("Summary Statistics - All Analysis Variables")
+    print("Summary Statistics - All Regression Variables")
     print("="*70)
-    summary_vars = ['lnILLIQ', 'FIRMSIZE', 'LNLEV', 
+    summary_vars = ['lnILLIQ', 'DERIVUSED_FIRM', 'FIRMSIZE', 'LNLEV', 
                     'LNTURNOVER', 'LNSTOCKRET', 'STOCKVOL']
     print(panel_df[summary_vars].describe().round(4))
     
@@ -397,6 +468,26 @@ def main():
     print("Observations by Fiscal Year")
     print("="*70)
     print(panel_df['FY'].value_counts().sort_index())
+    
+    # Check derivative usage distribution
+    print("\n" + "="*70)
+    print("Derivative Usage Distribution")
+    print("="*70)
+    # DERIVUSED_FIRM is time-invariant (firm-level). Show counts by FY for completeness.
+    deriv_counts = panel_df.groupby('FY')['DERIVUSED_FIRM'].value_counts().unstack(fill_value=0)
+    deriv_counts.columns = ['Non-User', 'User']
+    print(deriv_counts)
+    
+    # Compare liquidity between users and non-users
+    print("\n" + "="*70)
+    print("Liquidity Comparison: Users vs Non-Users")
+    print("="*70)
+    users = panel_df[panel_df['DERIVUSED_FIRM'] == 1]
+    non_users = panel_df[panel_df['DERIVUSED_FIRM'] == 0]
+    print(f"Mean lnILLIQ (Derivative Users):     {users['lnILLIQ'].mean():.4f}")
+    print(f"Mean lnILLIQ (Non-Users):            {non_users['lnILLIQ'].mean():.4f}")
+    print(f"Difference (Users - Non-Users):      {users['lnILLIQ'].mean() - non_users['lnILLIQ'].mean():.4f}")
+    print(f"\n(Lower lnILLIQ = More Liquid = Better)")
     
     return panel_df
 

@@ -1,0 +1,72 @@
+======================================================================
+DESCRIPTIVE STATISTICS - BETWEEN-FIRM ANALYSIS
+======================================================================
+
+Data: Firm-level averages (FY 2022-2025)
+Sample: 58 firms
+  - Derivative Users: 24
+  - Non-Users: 34
+
+======================================================================
+OVERALL SAMPLE STATISTICS
+======================================================================
+
+         lnILLIQ  DERIVUSED_FIRM   FIRMSIZE      LNLEV  LNTURNOVER  LNSTOCKRET   STOCKVOL    N_years
+count  58.000000       58.000000  58.000000  58.000000   58.000000   58.000000  58.000000  58.000000
+mean  -21.482657        0.413793  22.870119  -3.259234   -6.474097    0.112139   0.877398   3.793103
+std     3.012977        0.496814   2.167832   4.334431    0.829022    0.281817   3.106393   0.669082
+min   -26.934748        0.000000  19.475056 -27.631021   -8.469001   -0.848505   0.207893   1.000000
+25%   -24.182439        0.000000  21.262469  -3.107288   -6.853953    0.040747   0.367928   4.000000
+50%   -21.168478        0.000000  22.643597  -2.379453   -6.361088    0.142824   0.486900   4.000000
+75%   -18.901144        1.000000  24.405215  -1.456779   -5.946460    0.275911   0.570414   4.000000
+max   -16.663109        1.000000  28.020680   2.112366   -4.920456    0.636094  24.105846   4.000000
+
+======================================================================
+COMPARISON: DERIVATIVE USERS vs NON-USERS
+======================================================================
+
+Variable        Users (n=24)         Non-Users (n=34)     Difference      Sig.      
+--------------------------------------------------------------------------------
+lnILLIQ         -24.3833 (SD=1.71)  -19.4352 (SD=1.79)     -4.9481     ***       
+FIRMSIZE         24.8426 (SD=1.60)   21.4778 (SD=1.23)      3.3649     ***       
+LNLEV            -2.2573 (SD=0.98)   -3.9665 (SD=5.53)      1.7091               
+LNTURNOVER       -6.1693 (SD=0.60)   -6.6892 (SD=0.91)      0.5199     *         
+LNSTOCKRET        0.1592 (SD=0.18)    0.0789 (SD=0.34)      0.0804               
+STOCKVOL          0.3550 (SD=0.09)    1.2461 (SD=4.04)     -0.8911               
+
+Significance: *** p<0.001, ** p<0.01, * p<0.05
+
+======================================================================
+KEY FINDINGS (Unadjusted Differences)
+======================================================================
+
+1. LIQUIDITY DIFFERENCE:
+   Derivative users: lnILLIQ = -24.3833
+   Non-users:        lnILLIQ = -19.4352
+   Difference:               = -4.9481
+
+   → Derivative users have MORE LIQUID stocks
+     (Lower lnILLIQ = More Liquid)
+
+2. FIRM SIZE DIFFERENCE:
+   Derivative users: FIRMSIZE = 24.8426
+   Non-users:        FIRMSIZE = 21.4778
+   Difference:                = 3.3649
+
+   → Derivative users are LARGER firms
+
+3. IMPORTANT NOTE:
+   These are UNADJUSTED differences (simple group averages).
+   They do NOT control for confounding factors.
+
+   Example: The liquidity difference could be due to:
+   - Direct effect of derivative usage
+   - Indirect effect through firm size
+   - Other correlated characteristics
+
+   → See regression_results.txt for ADJUSTED effects
+     (controlling for size, leverage, turnover, etc.)
+
+======================================================================
+END OF DESCRIPTIVE STATISTICS
+======================================================================

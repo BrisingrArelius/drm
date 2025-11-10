@@ -1,0 +1,48 @@
+======================================================================
+EXECUTIVE SUMMARY
+Effect of Derivative Usage on Stock Market Liquidity
+======================================================================
+
+RESEARCH QUESTION:
+  Does derivative usage affect a firm's stock market liquidity?
+
+SAMPLE:
+  • 58 Indian IT firms (2022-2025)
+  • 24 derivative users, 34 non-users
+
+KEY FINDING:
+  ✓ Derivative users have SIGNIFICANTLY MORE LIQUID stocks
+  ✓ Effect size: 1.73 points lower lnILLIQ
+  ✓ Statistical significance: p = 0.0003
+  ✓ This effect persists after controlling for:
+      - Firm size
+      - Leverage
+      - Trading volume
+      - Returns and volatility
+
+MODEL QUALITY:
+  • R² = 89.24% (excellent fit)
+  • F-statistic = 70.49 (p < 0.001)
+  • Sample size: 58 firms (marginal but acceptable)
+  • Statistical power: >98%
+
+METHODOLOGY:
+  • Between OLS regression (primary)
+  • Compares firm-level averages
+  • Appropriate for time-invariant treatment
+  • Robustness checks with RE and Pooled OLS
+
+LIMITATIONS:
+  • Sample size below some recommended thresholds
+  • Cross-sectional design (cannot infer causality)
+  • Limited to Indian IT sector
+  • Possible selection bias (firms choose to use derivatives)
+
+CONCLUSION:
+  The analysis provides strong evidence that derivative usage is
+  associated with higher stock liquidity among Indian IT firms,
+  even after controlling for firm characteristics. Results are
+  statistically robust but should be interpreted with caution
+  given the limited sample size.
+
+======================================================================
